@@ -1,6 +1,7 @@
 # La taverna del Garrinet
 
 [Entra a la taverna](https://skirep.github.io/taverna-del-garrinet/)
+En obrir la pàgina es reprodueix una animació de 45 segons amb diàlegs subtitulats en català, sense veu. Prem «Pausa» per aturar-la o «Juga» per passar al mode interactiu. Al final pots tornar-la a veure.
 
 L’Ona es presenta davant d’Ull de Suro, Barbagrisa i Violeta. Cada capità ofereix tres opcions de conversa originals en català.
 

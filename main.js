@@ -57,6 +57,7 @@ let eye=group(h,.296*k,.112,.643);eyes.push(eye)
 ball(eye,0xfff9ea,0,0,0,.146,.18,.087);ball(eye,black,i?-.035:.038,0,.067,.088,.128,.052);ball(eye,0xffffff,.013,.046,.115,.027,.031,.013)
 ball(h,hair,.32*k,.325,.584,.155,.04,.043).rotation.z=k*(i?.27:-.17)
 }
+h.userData.mouth=ball(h,0x641631,0,-.389,.589,.14,.012,.027)
 rope(h,0x802137,.021,[-.17,-.342,.586],[0,-.394,.58],[.18,-.34,.59])
 ball(h,0xff7d88,0,-.104,.731,.339,.222,.193)
 for(let k of [-1,1])ball(h,0x8c3549,k*.127,-.099,.905,.054,.084,.026)
@@ -99,7 +100,7 @@ const views=[[0,4.35,12.6,0,1.42,.4],[-2.63,2.76,6.35,1,2.29,-.6],[1.49,2.2,5.4,
 const hero=pigs[0],pos=hero.position
 let n=0
 function frame(i){views[2]=[hero.position.x+2.6,2.6,hero.position.z+4.4,hero.position.x,1.56,hero.position.z];n=i;let [x,y,z,a,b,c]=views[n],f=1;cam.fov=360/pi*Math.atan(Math.tan(pi/10)*Math.max(1,1.45/cam.aspect));cam.updateProjectionMatrix();cam.position.set(a+(x-a)*f,b+(y-b)*f,c+(z-c)*f);ctrl.target.set(a,b,c);ctrl.minDistance=3;ctrl.maxDistance=13*f;ctrl.update()}
-onresize=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();frame(n)};onresize()
+onresize=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();frame(n);if(!ctrl.enabled){direct(clock);r.render(s,cam)}};onresize()
 document.querySelector('#view').onclick=()=>frame((n+1)%views.length)
 const line=document.querySelector('#line'),hint=line.textContent
 const options=document.querySelector('#options'),footer=document.querySelector('footer')
@@ -152,7 +153,7 @@ let start=null
 el.addEventListener('pointerdown',e=>start=e.isPrimary?[e.clientX,e.clientY]:null)
 el.addEventListener('pointercancel',()=>start=null)
 el.addEventListener('pointerup',e=>{
- if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)return
+ if(!ctrl.enabled||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)return
  start=null
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
  let o=ray.intersectObjects(pigs,true)[0]?.object
@@ -169,6 +170,11 @@ el.addEventListener('pointerup',e=>{
 const directions={w:[0,-1],a:[-1,0],s:[0,1],d:[1,0],arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}
 onkeydown=e=>{
  let k=e.key.toLowerCase()
+ if(!ctrl.enabled){
+  if(k==='escape')resumeGame()
+  if(k===' '&&movie&&e.target===document.body){e.preventDefault();togglePause()}
+  return
+ }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  if(k==='escape'){exitTalk();stop()}
  if(Object.hasOwn(directions,k)){
@@ -194,6 +200,10 @@ function tick(ms){
  const yaw=active?Math.atan2(pigs[active].position.x-x,pigs[active].position.z-z):dist?Math.atan2(dx,dz):hero.rotation.y
  hero.rotation.y+=Math.atan2(Math.sin(yaw-hero.rotation.y),Math.cos(yaw-hero.rotation.y))*Math.min(1,dt*15)
  phase+=dist*6.4;stride=T.MathUtils.damp(stride,dist>.0001?1:0,17,dt)
+ pose(x,z)
+ if(!active&&!goal&&speaker===0&&ms>until)exitTalk()
+}
+function pose(x,z){
  for(const {leg,arm,k} of limbs){
   const swing=k*Math.sin(phase)*stride
   leg.rotation.x=.64*swing;leg.position.y=.54+.085*Math.max(0,k*Math.cos(phase))*stride
@@ -201,6 +211,90 @@ function tick(ms){
  }
  pos.y=.046*Math.abs(Math.sin(phase))*stride
  hero.userData.shade.position.set(x,.006,z)
- if(!active&&!goal&&speaker===0&&ms>until)exitTalk()
 }
-r.setAnimationLoop(ms=>{tick(ms);let t=ms*.001;heads.forEach((h,i)=>{h.rotation.z=.044*Math.sin(t*1.5+i);h.rotation.y=.076*Math.sin(t+i);h.position.y=1.99+.025*Math.sin(t*2+i)+(i===speaker&&ms<until?.044*Math.sin(t*16):0);eyes[2*i].scale.y=eyes[2*i+1].scale.y=(t+i*.88)%4.4<.122?.055:1});lights.forEach((l,i)=>l.intensity=3+.37*Math.sin(t*7+i)+.21*Math.sin(t*17));ctrl.update();r.render(s,cam)})
+// Cada pla té un instant inicial, un interlocutor i una rèplica.
+const script=[
+ [0,-1,''],
+ [2,0,'Busco feina. Em van dir que aquí faltava un pirata.'],
+ [5.6,1,'I tant. Ahir en vam perdre un.'],
+ [8.2,0,'Va caure per la borda?'],
+ [10.4,1,'No. Va aprendre a nedar i va fugir.'],
+ [13.3,-1,''],
+ [14.6,2,'Saps llegir cartes?'],
+ [16.7,0,'Sí. Avui hi ha sopa de cranc i lluç al forn.'],
+ [20,2,'Aquesta és la del sopar!'],
+ [22.2,0,'Doncs algú hi ha dibuixat una ruta fins a les postres.'],
+ [26,-1,''],
+ [27.4,3,'Última prova. Com ens trauries d’aquí sense pagar?'],
+ [31,0,'Us deixaria de penyora i marxaria amb el vaixell.'],
+ [34.5,3,'Contractada! Quan comences?'],
+ [37,0,'Ja he començat.'],
+ [39,-1,''],
+ [41.6,3,'Un moment… Qui té les claus del vaixell?'],
+ [45,-1,'']
+]
+const play=document.querySelector('#play'),pause=document.querySelector('#pause'),skip=document.querySelector('#skip')
+const colors=['#ffe388','#ffac9f','#99deff','#e7b5ff']
+let movie=false,paused=false,clock=0,cut=-1
+function begin(){
+ stop();keys.clear();exitTalk();clock=0;cut=-1;movie=true;paused=false
+ document.body.className='movie';ctrl.enabled=false;pause.textContent='Pausa'
+ hero.visible=hero.userData.shade.visible=true;phase=stride=0;previous=performance.now()
+ frame(0);direct(0)
+}
+function resumeGame(){
+ movie=paused=false;document.body.className='';ctrl.enabled=true
+ hero.visible=hero.userData.shade.visible=true
+ line.style.color='';line.removeAttribute('data-name')
+ document.querySelector('#reset').click()
+}
+function togglePause(){paused=!paused;pause.textContent=paused?'Continua':'Pausa';previous=performance.now()}
+pause.onclick=togglePause;skip.onclick=resumeGame;play.onclick=begin
+document.addEventListener('visibilitychange',()=>{previous=performance.now()})
+function blend(t,a,b){return T.MathUtils.smoothstep(t,a,b)}
+function direct(t){
+ const j=script.findLastIndex(row=>row[0]<=t)
+ if(j!==cut){
+  cut=j;speaker=script[j][1];line.textContent=script[j][2]
+  line.dataset.name=names[speaker]||'';line.style.color=colors[speaker]||''
+ }
+ const a=clamp(t/1.82,0,1),b=clamp((t-13.25)/1.2,0,1),c=clamp((t-26)/1.25,0,1),d=clamp((t-39)/2.45,0,1)
+ const x=-6.42+3.69*a+2.03*b+1.98*c+5.25*d
+ const z=2.65-.95*a+2.35*d
+ const walking=a<1||b>0&&b<1||c>0&&c<1||d>0&&d<1
+ const face=blend(t,1.56,2)-blend(t,13,13.43)+blend(t,14.18,14.6)-blend(t,25.8,26.2)+blend(t,26.96,27.47)-blend(t,36.65,37.28)
+ hero.rotation.y=1.57+face*.55+.25*(1-a)-1.04*(blend(t,36.65,37.28)-blend(t,38.52,39.12))-.18*d
+ phase=(x+6.42)*6.4;stride=walking?1:0
+ pos.set(x,0,z);pose(x,z)
+ hero.visible=hero.userData.shade.visible=t<42.1
+ const p=blend(t,.6,3),q=blend(t,13,14.95),u=blend(t,25.7,27.8),v=blend(t,38.4,40.5),w=blend(t,41.1,42.15)
+ const aim=-.25-1.42*p+2.04*q+1.97*u-.86*v+2.3*w
+ const depth=12.4-4.65*p+2.5*v-4.5*w
+ cam.position.set(aim+1.65*(p-v)+.42*w,3.98-1.35*p+1.22*v-1.26*w,depth)
+ cam.fov=360/pi*Math.atan(Math.tan(pi/10)*Math.max(1,(1.48-.24*p+.14*v-.43*w)/cam.aspect))
+ cam.updateProjectionMatrix();cam.lookAt(aim,1.54+.33*p-.17*v+.55*w,.25)
+ if(t>=45){
+  movie=false;document.body.className='ended';line.textContent='Fi';line.dataset.name=''
+  play.textContent='Torna-la a veure'
+ }
+}
+function draw(ms){
+ if(paused||document.hidden)return
+ if(movie){clock+=clamp((ms-previous)/1000,0,.25);previous=ms;direct(clock)}
+ else if(ctrl.enabled){tick(ms);ctrl.update()}
+ const t=ctrl.enabled?ms*.001:clock
+ heads.forEach((h,i)=>{
+  const speaking=i===speaker&&(movie||ms<until)
+  const nod=speaking?Math.abs(Math.sin(t*13)*Math.cos(t*4)):0
+  h.rotation.z=.044*Math.sin(t*1.5+i);h.rotation.y=.076*Math.sin(t+i)
+  if(movie&&i>0)h.rotation.y+=clamp((pos.x-pigs[i].position.x)*.18+.16,-.35,.76)
+  if(movie&&i===0&&speaker===0)h.rotation.y-=.57
+  h.position.y=1.99+.025*Math.sin(t*2+i)+nod*.05
+  h.userData.mouth.scale.y=.012+.084*nod
+  eyes[2*i].scale.y=eyes[2*i+1].scale.y=(t+i*.88)%4.4<.122?.055:1
+ })
+ lights.forEach((l,i)=>l.intensity=3+.37*Math.sin(t*7+i)+.21*Math.sin(t*17))
+ r.render(s,cam)
+}
+begin()
+r.setAnimationLoop(draw)

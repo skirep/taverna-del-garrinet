@@ -10,5 +10,16 @@ footer.talk{background:linear-gradient(transparent,#100b1df5 30%);padding-top:4v
 #line{margin-bottom:2px;max-width:760px}
 @media(max-width:600px){#options button{font-size:15px;padding:8px}footer{padding-bottom:4vh}}
 @media(max-height:500px){footer{padding-bottom:1vh}#options button{font-size:13px;padding:6px}}
+
+#pause,#skip,.talk #play,.movie #play,.movie #view,.movie #reset,.ended #view,.ended #reset{display:none}
+.movie #pause,.movie #skip,.ended #skip{display:inline-block}
+.movie header,.ended header{display:none}
+.movie footer,.ended footer{background:linear-gradient(transparent,#090619ee 55%);padding-top:7vh}
+.movie #line,.ended #line{font:bold clamp(18px,3.6vh,34px)/1.22 Georgia;text-shadow:0 2px 3px black,0 0 8px black;max-width:900px;margin-bottom:1vh}
+.movie #line:before{content:attr(data-name);display:block;text-transform:uppercase;letter-spacing:2px;color:white;font:700 13px sans-serif;margin-bottom:5px}
+.movie button{font:14px Georgia;padding:7px 17px}
+.ended #line{font-size:38px}
+@media(max-width:480px){footer button{padding:9px;font-size:14px}.movie #line{font-size:21px}}
+@media(max-height:460px){.movie #line{font-size:17px}.movie button{padding:4px 12px}}
 </style><header><small>DEJOCO ARTS</small>La taverna del Garrinet</header>
-<footer><div id="line" aria-live="polite">Toca el terra per caminar · Toca un capità per parlar</div><div id="options"></div><button id="view">Canvia de vista</button> <button id="reset">Vista inicial</button></footer>
+<footer><div id="line" aria-live="polite">Toca el terra per caminar · Toca un capità per parlar</div><div id="options"></div><button id="view">Canvia de vista</button> <button id="reset">Vista inicial</button> <button id="play">Animació</button> <button id="pause">Pausa</button> <button id="skip">Juga</button></footer>
