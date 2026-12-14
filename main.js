@@ -18,7 +18,7 @@ function paint(draw){let cv=document.createElement('canvas');cv.width=cv.height=
 const grain=paint(g=>{g.fillStyle='#ffdeb6';g.fillRect(0,0,512,512);for(let i=0;i<230;i++){let y=Math.random()*512;g.strokeStyle='rgba(62,23,19,.17)';g.lineWidth=Math.random()*5;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(180,y+20,320,y-20,512,y);g.stroke()}})
 const oak=c=>new T.MeshStandardMaterial({color:c,map:grain}),planks=[0x985139,0xb06545,0x874732,0xa05d40].map(oak)
 const glow=paint(g=>{let a=g.createRadialGradient(256,256,0,256,256,256);a.addColorStop(0,'white');a.addColorStop(.4,'#ffffff55');a.addColorStop(1,'#ffffff00');g.fillStyle=a;g.fillRect(0,0,512,512)})
-function shadow(x,y,z,w,d){let o=mesh(s,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:glow,transparent:true,color:0x100516,opacity:.94,depthWrite:false}),x,y+.006,z);o.rotation.x=-pi/2}
+function shadow(x,y,z,w,d){let o=mesh(s,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:glow,transparent:true,color:0x100516,opacity:.94,depthWrite:false}),x,y+.006,z);o.rotation.x=-pi/2;return o}
 const fire=new T.MeshBasicMaterial({color:0xffef99}),lights=[]
 function lamp(x,y,z,h=1){cyl(s,gold,x,y+.48*h,z,.16*h,.1*h);cyl(s,cream,x,y+.22*h,z,.108*h,.46*h);ball(s,fire,x,y+.59*h,z,.065*h,.16*h,.065*h);let a=add(s,new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff8a21,blending:T.AdditiveBlending,depthWrite:false})),x,y+.6*h,z);a.scale.setScalar(1.45*h);lights.push(add(s,new T.PointLight(0xff912e,3*h,4),x,y+.75*h,z))}
 s.add(new T.HemisphereLight(0xffebfa,0xb96c92,1.12));add(s,new T.DirectionalLight(0xffdab1,1.65),-4,7,5);add(s,new T.DirectionalLight(0x66cbff,2.3),2,4,-5)
@@ -34,14 +34,16 @@ rope(s,cream,.027,[0,5.65,-3],[3*k,4.75,-3],[7*k,5.6,-3])
 for(let i=1;i<13;i++){let x=i*.52;mesh(s,new T.ConeGeometry(.29,.54,3),[0xb42a46,0x188681,cream][i%3],x*k,4.54+.069*(x-3.4)**2,-3).rotation.x=pi}
 for(let x of [4.6,5.8]){let z=x===4.6?-1.8:0;shadow(k*x,0,z,3,2);cyl(s,planks[1],x*k,.84,z,.76,1.68);for(let y of [.12,.42,1.29,1.62])cyl(s,iron,x*k,y,z,.78,.1);lamp(k*x,1.69,z,1.25)}
 }
-const pigs=[],heads=[],eyes=[]
+const limbs=[],pigs=[],heads=[],eyes=[]
 function pig(i,x,z,angle,size,coat){
-const p=group(s,x,0,z);p.rotation.y=angle;p.scale.setScalar(size);pigs.push(p);shadow(x,0,z,2.7,1.35)
+const p=group(s,x,0,z);p.rotation.y=angle;p.scale.setScalar(size);pigs.push(p);p.userData.shade=shadow(x,0,z,2.7,1.35)
 const skin=[0xffac98,0xf59386,0xe77a76,0xffb29d][i],hair=[0xe77b1a,0x732723,0xeae3d5,black][i]
 for(let k of [-1,1]){
-cyl(p,black,k*.24,.34,0,.175,.53);ball(p,wood,k*.24,.15,.095,.21,.17,.31);cyl(p,wood,k*.24,.39,0,.204,.12)
-ball(p,coat,k*.52,1,0,.21,.42,.23).rotation.z=k*.37
-ball(p,cream,k*.63,.79,.07,.19,.16,.22);ball(p,skin,k*.66,.69,.15,.17,.18,.18)
+const leg=group(p,k*.24,.54,0),arm=group(p,k*.52,1.27,0)
+if(!i)limbs.push({leg,arm,k})
+cyl(leg,black,0,-.20,0,.175,.53);ball(leg,wood,0,-.39,.095,.21,.17,.31);cyl(leg,wood,0,-.15,0,.204,.12)
+ball(arm,coat,0,-.27,0,.21,.42,.23).rotation.z=k*.37
+ball(arm,cream,k*.11,-.48,.07,.19,.16,.22);ball(arm,skin,k*.14,-.58,.15,.17,.18,.18)
 }
 ball(p,coat,0,.97,0,.59,.65,.49);ball(p,cream,0,1.21,.36,.25,.3,.13)
 cyl(p,black,0,.88,0,.594,.17).scale.z=.87;box(p,gold,0,.88,.524,.27,.19,.05);box(p,black,0,.88,.56,.14,.08,.03)
@@ -79,7 +81,7 @@ if(i===2)for(let k=-3;k<=3;k++)ball(h,hair,k*.164,-.609+.024*k*k,.333,.192,.295,
 if(i!==3)for(let k of [-1,1])ball(h,hair,k*.235,-.317,.684,.269,.092,.108).rotation.z=-k*.24
 else ring(h,gold,.3,.109,.753,.186,.024)
 }}
-pig(0,-2.36,1.38,.94,.99,0x147777)
+pig(0,-2.36,1.65,.94,.99,0x147777)
 pig(1,-.97,-.85,-.37,1.09,0xb72842)
 pig(2,1.06,-.95,-.46,1.19,0x203e6e)
 pig(3,3.04,-.73,-.72,1.04,0x67236b)
@@ -93,20 +95,112 @@ shadow(x,1.26,.29,.86,.54);cyl(s,wood,x,1.486,.29,.178,.45,.205);for(let y of [1
 for(let x of [-.12,3.403])lamp(x,1.26,.68,.85)
 box(s,cream,.733,1.272,.69,1.11,.018,.56).rotation.y=.18
 for(let j=0;j<25;j++)cyl(s,gold,1.81+.8*Math.random(),1.287,.45+Math.random()*.54,.077,.037)
-const views=[[0,3.08,10.48,0,1.91,.1],[-2.63,2.76,6.35,1,2.29,-.6],[1.49,2.2,5.4,-2.36,1.75,1.38],[5.16,4.14,8.35,0,1.69,0]]
+const views=[[0,4.35,12.6,0,1.42,.4],[-2.63,2.76,6.35,1,2.29,-.6],[1.49,2.2,5.4,-2.36,1.75,1.38],[5.16,4.14,8.35,0,1.69,0]]
+const hero=pigs[0],pos=hero.position
 let n=0
-function frame(i){n=i;let [x,y,z,a,b,c]=views[n],f=1;cam.fov=360/pi*Math.atan(Math.tan(pi/10)*Math.max(1,1.37/cam.aspect));cam.updateProjectionMatrix();cam.position.set(a+(x-a)*f,b+(y-b)*f,c+(z-c)*f);ctrl.target.set(a,b,c);ctrl.minDistance=3;ctrl.maxDistance=13*f;ctrl.update()}
+function frame(i){views[2]=[hero.position.x+2.6,2.6,hero.position.z+4.4,hero.position.x,1.56,hero.position.z];n=i;let [x,y,z,a,b,c]=views[n],f=1;cam.fov=360/pi*Math.atan(Math.tan(pi/10)*Math.max(1,1.45/cam.aspect));cam.updateProjectionMatrix();cam.position.set(a+(x-a)*f,b+(y-b)*f,c+(z-c)*f);ctrl.target.set(a,b,c);ctrl.minDistance=3;ctrl.maxDistance=13*f;ctrl.update()}
 onresize=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();frame(n)};onresize()
 document.querySelector('#view').onclick=()=>frame((n+1)%views.length)
 const line=document.querySelector('#line'),hint=line.textContent
-document.querySelector('#reset').onclick=()=>{frame(0);line.textContent=hint}
-const words=[['Ona','Vull ser pirata. On s’ha de signar?','Porto un mapa, una brúixola i el berenar.'],['Ull de Suro','Primer has de demostrar que saps guardar un secret.','El tresor és sota la taula. Ai, caram.'],['Barbagrisa','Saps llegir un mapa, grumet?','Doncs gira’l. Fa mitja hora que busquem el nord.'],['Violeta','El nostre vaixell salpa amb la marea alta.','Si trobes qui el va lligar a la barca equivocada, avisa’m.']]
-let start,ray=new T.Raycaster(),counts=[0,0,0,0],speaker=-1,until=0
-el.onpointerdown=e=>start=[e.clientX,e.clientY]
-el.onpointerup=e=>{if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)return
-ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
-let o=ray.intersectObjects(pigs,true)[0]?.object
-if(!o)return
-while(o.parent!==s)o=o.parent
-let i=pigs.indexOf(o);speaker=i;until=performance.now()+2200;line.textContent=words[i][0]+' — '+words[i][1+counts[i]++%2]}
-r.setAnimationLoop(ms=>{let t=ms*.001;heads.forEach((h,i)=>{h.rotation.z=.044*Math.sin(t*1.5+i);h.rotation.y=.076*Math.sin(t+i);h.position.y=1.99+.025*Math.sin(t*2+i)+(i===speaker&&ms<until?.044*Math.sin(t*16):0);eyes[2*i].scale.y=eyes[2*i+1].scale.y=(t+i*.88)%4.4<.122?.055:1});lights.forEach((l,i)=>l.intensity=3+.37*Math.sin(t*7+i)+.21*Math.sin(t*17));ctrl.update();r.render(s,cam)})
+const options=document.querySelector('#options'),footer=document.querySelector('footer')
+const names=['Ona','Ull de Suro','Barbagrisa','Violeta']
+const stories=[null,
+ ['A bord em diuen Ull de Suro. Saps per què?',
+  ['Perquè sempre sures?', 'No. Perquè quan miro pel telescopi m’oblido de treure’n el tap.'],
+  ['Perquè veus el futur?', 'Només si el futur té forma de tap.'],
+  ['Et trec el tap?', 'Terra a la vista! Ah, no. És la paret. Benvinguda a bord, vigia.']],
+ ['Ens cal algú que sàpiga llegir cartes. En saps?',
+  ['Sí. De primer, sopa de cloïsses.', 'Aquesta és la del sopar! Tot i que… hi diu si entra el vi?'],
+  ['Aquesta va adreçada a tu.', '«Últim avís». Deu ser de la meva primera tripulació.'],
+  ['La creu marca el tresor?', 'Marca on vaig deixar les ulleres. Ara només em falta trobar la creu.']],
+ ['Busquem una capitana que ens tregui del port. Què ordenes?',
+  ['Que s’hissi la vela!', 'Ja ho vam provar. Tota la taverna va fer mitja volta.'],
+  ['Que es llevi l’àncora!', 'Ja està desperta. Fa una hora que rondina.'],
+  ['Primer pugem al vaixell.', 'Una idea brillant. I si paguem el compte, fins i tot ens deixaran sortir.']]]
+let speaker=-1,until=0,active=0,goal=null,previous=0,phase=0,stride=0
+const keys=new Set(),clamp=T.MathUtils.clamp
+function say(i,text){
+ speaker=i;until=performance.now()+2400
+ line.textContent=names[i]+' — '+text
+}
+function exitTalk(){active=0;options.replaceChildren();footer.classList.remove('talk');line.textContent=hint;speaker=-1}
+function choice(label,fn){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;options.append(b)
+}
+function talk(i){
+ active=i;footer.classList.add('talk');options.replaceChildren()
+ const [intro,...answers]=stories[i]
+ say(i,intro)
+ for(const [q,a] of answers)choice(q,()=>{
+   say(0,q);options.replaceChildren()
+   choice('Continua ▸',()=>{say(i,a);options.replaceChildren();choice('Pregunta una altra cosa',()=>talk(i));choice('Adeu!',exitTalk)})
+   choice('Adeu!',exitTalk)
+ })
+ choice('Adeu!',exitTalk)
+}
+const marker=ring(s,gold,0,.025,0,.22,.025);marker.rotation.x=-pi/2;marker.visible=false
+function stop(){goal=null;marker.visible=false}
+function go(x,z,i=0){
+ exitTalk()
+ if(i||n!==0||cam.position.distanceTo(ctrl.target)<10)frame(0)
+ goal={x:clamp(x,-3.65,3.65),z:clamp(z,1.63,3.95),i}
+ marker.position.set(goal.x,.025,goal.z);marker.visible=true
+}
+document.querySelector('#reset').onclick=()=>{stop();exitTalk();pos.set(-2.36,0,1.65);hero.rotation.y=.94;frame(0)}
+const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+let start=null
+el.addEventListener('pointerdown',e=>start=e.isPrimary?[e.clientX,e.clientY]:null)
+el.addEventListener('pointercancel',()=>start=null)
+el.addEventListener('pointerup',e=>{
+ if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)return
+ start=null
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+ let o=ray.intersectObjects(pigs,true)[0]?.object
+ if(o){
+  while(o.parent!==s)o=o.parent
+  const i=pigs.indexOf(o)
+  if(i)go(o.position.x-1.86,1.72,i)
+  else {exitTalk();say(0,'Soc l’Ona. He vingut a buscar feina de pirata.')}
+  return
+ }
+ const point=ray.ray.intersectPlane(floor,new T.Vector3())
+ if(point)go(point.x,point.z)
+})
+const directions={w:[0,-1],a:[-1,0],s:[0,1],d:[1,0],arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}
+onkeydown=e=>{
+ let k=e.key.toLowerCase()
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(k==='escape'){exitTalk();stop()}
+ if(Object.hasOwn(directions,k)){
+  e.preventDefault();keys.add(k);exitTalk();stop();if(n!==0||cam.position.distanceTo(ctrl.target)<10)frame(0)
+ }
+ if(k==='e'&&!e.repeat){
+  const near=[1,2,3].sort((a,b)=>Math.abs(pos.x-pigs[a].position.x)-Math.abs(pos.x-pigs[b].position.x))[0]
+  go(pigs[near].position.x-1.86,1.72,near)
+ }
+}
+onkeyup=e=>keys.delete(e.key.toLowerCase())
+onblur=()=>keys.clear()
+function tick(ms){
+ const dt=Math.min(.09,(ms-previous)/1000);previous=ms
+ let dx=0,dz=0
+ for(const k of keys){dx+=directions[k][0];dz+=directions[k][1]}
+ if(goal){dx=goal.x-pos.x;dz=goal.z-pos.z}
+ const length=Math.hypot(dx,dz),step=length?Math.min(dt*2.85,length)/length:0
+ const x=clamp(pos.x+dx*step,-3.65,3.65),z=clamp(pos.z+dz*step,1.63,3.95)
+ const dist=Math.hypot(x-pos.x,z-pos.z)
+ pos.x=x;pos.z=z
+ if(goal&&length<.045){const i=goal.i;stop();if(i)talk(i)}
+ const yaw=active?Math.atan2(pigs[active].position.x-x,pigs[active].position.z-z):dist?Math.atan2(dx,dz):hero.rotation.y
+ hero.rotation.y+=Math.atan2(Math.sin(yaw-hero.rotation.y),Math.cos(yaw-hero.rotation.y))*Math.min(1,dt*15)
+ phase+=dist*6.4;stride=T.MathUtils.damp(stride,dist>.0001?1:0,17,dt)
+ for(const {leg,arm,k} of limbs){
+  const swing=k*Math.sin(phase)*stride
+  leg.rotation.x=.64*swing;leg.position.y=.54+.085*Math.max(0,k*Math.cos(phase))*stride
+  arm.rotation.x=-.48*swing
+ }
+ pos.y=.046*Math.abs(Math.sin(phase))*stride
+ hero.userData.shade.position.set(x,.006,z)
+ if(!active&&!goal&&speaker===0&&ms>until)exitTalk()
+}
+r.setAnimationLoop(ms=>{tick(ms);let t=ms*.001;heads.forEach((h,i)=>{h.rotation.z=.044*Math.sin(t*1.5+i);h.rotation.y=.076*Math.sin(t+i);h.position.y=1.99+.025*Math.sin(t*2+i)+(i===speaker&&ms<until?.044*Math.sin(t*16):0);eyes[2*i].scale.y=eyes[2*i+1].scale.y=(t+i*.88)%4.4<.122?.055:1});lights.forEach((l,i)=>l.intensity=3+.37*Math.sin(t*7+i)+.21*Math.sin(t*17));ctrl.update();r.render(s,cam)})
